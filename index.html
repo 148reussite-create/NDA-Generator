@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NDA Generator</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -23,7 +23,6 @@
         .app-header p { font-size: 0.8rem; color: #a0a0b0; margin-top: 2px; }
         .container { max-width: 600px; margin: 0 auto; padding: 16px; }
 
-        /* STEP indicators */
         .steps { display: flex; gap: 4px; margin-bottom: 16px; }
         .step-dot {
             flex: 1; height: 4px; border-radius: 2px; background: #0f3460;
@@ -32,7 +31,6 @@
         .step-dot.active { background: #e94560; }
         .step-dot.done { background: #4ecca3; }
 
-        /* Sections */
         .section { display: none; }
         .section.active { display: block; }
 
@@ -43,23 +41,13 @@
             margin-bottom: 14px;
             border: 1px solid #0f3460;
         }
-        .card h2 {
-            font-size: 1rem; color: #e94560; margin-bottom: 12px;
-        }
-        .card p.hint {
-            font-size: 0.82rem; color: #888; margin-bottom: 12px;
-        }
+        .card h2 { font-size: 1rem; color: #e94560; margin-bottom: 12px; }
+        .card p.hint { font-size: 0.82rem; color: #888; margin-bottom: 12px; }
 
         textarea, input[type="text"], input[type="email"], input[type="tel"], input[type="date"] {
-            width: 100%;
-            padding: 10px 12px;
-            background: #1a1a2e;
-            border: 1px solid #0f3460;
-            border-radius: 8px;
-            color: #fff;
-            font-size: 0.95rem;
-            font-family: inherit;
-            transition: border-color 0.2s;
+            width: 100%; padding: 10px 12px; background: #1a1a2e;
+            border: 1px solid #0f3460; border-radius: 8px; color: #fff;
+            font-size: 0.95rem; font-family: inherit; transition: border-color 0.2s;
         }
         textarea:focus, input:focus { outline: none; border-color: #e94560; }
         textarea { resize: vertical; min-height: 180px; line-height: 1.5; }
@@ -77,25 +65,15 @@
             font-size: 1rem; font-weight: 700; cursor: pointer;
             transition: all 0.2s; margin-bottom: 8px;
         }
-        .btn-primary {
-            background: linear-gradient(135deg, #e94560, #c23152); color: #fff;
-        }
+        .btn-primary { background: linear-gradient(135deg, #e94560, #c23152); color: #fff; }
         .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(233,69,96,0.4); }
         .btn-secondary { background: #0f3460; color: #fff; }
-        .btn-secondary:hover { background: #1a4a8a; }
-        .btn-success {
-            background: linear-gradient(135deg, #4ecca3, #36b88a); color: #fff;
-        }
+        .btn-success { background: linear-gradient(135deg, #4ecca3, #36b88a); color: #fff; }
         .btn-ghost { background: transparent; border: 1px solid #555; color: #888; font-size: 0.85rem; padding: 10px; }
 
-        /* Editable summary fields */
         .field-card {
-            background: #1a1a2e;
-            border-radius: 10px;
-            padding: 12px 14px;
-            margin-bottom: 10px;
-            border: 1px solid #0f3460;
-            transition: border-color 0.2s;
+            background: #1a1a2e; border-radius: 10px; padding: 12px 14px;
+            margin-bottom: 10px; border: 1px solid #0f3460; transition: border-color 0.2s;
         }
         .field-card:focus-within { border-color: #e94560; }
         .field-card .field-label {
@@ -109,21 +87,16 @@
         .field-card input:focus, .field-card textarea:focus { outline: none; border: none; }
         .field-card textarea { min-height: 40px; resize: none; line-height: 1.4; }
 
-        /* Swap button */
-        .swap-row {
-            display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
-        }
+        .swap-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
         .swap-row .field-card { flex: 1; margin-bottom: 0; }
         .swap-btn {
             background: #0f3460; border: none; color: #e94560;
             width: 36px; height: 36px; border-radius: 50%;
             font-size: 1.2rem; cursor: pointer; flex-shrink: 0;
             display: flex; align-items: center; justify-content: center;
-            transition: background 0.2s;
         }
         .swap-btn:hover { background: #1a4a8a; }
 
-        /* File name preview */
         .filename-preview {
             background: #1a1a2e; border-radius: 8px; padding: 10px;
             text-align: center; font-family: monospace; color: #4ecca3;
@@ -131,7 +104,6 @@
             border: 1px dashed #0f3460;
         }
 
-        /* Loading */
         .loading-overlay {
             display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0,0,0,0.9); z-index: 200;
@@ -146,7 +118,6 @@
         @keyframes spin { to { transform: rotate(360deg); } }
         .loading-text { color: #fff; margin-top: 16px; }
 
-        /* Toast */
         .toast {
             display: none; position: fixed; bottom: 30px; left: 50%;
             transform: translateX(-50%); background: #4ecca3; color: #000;
@@ -166,51 +137,6 @@
             .swap-row { flex-direction: column; }
             .swap-btn { transform: rotate(90deg); align-self: center; }
         }
-
-        /* ===== PDF STYLES ===== */
-        .pdf-container {
-            position: absolute; left: -9999px; top: 0;
-            width: 210mm; background: white; color: black;
-            font-family: 'Times New Roman', Times, serif;
-        }
-        .pdf-page {
-            width: 210mm; min-height: 297mm;
-            padding: 25mm 25mm 35mm 25mm;
-            position: relative; page-break-after: always; background: white;
-        }
-        .pdf-page:last-child { page-break-after: avoid; }
-        .pdf-header-right {
-            text-align: right; font-style: italic; font-size: 11pt; margin-bottom: 60px;
-        }
-        .pdf-title {
-            text-align: center; font-size: 22pt; font-weight: bold;
-            margin: 120px 0; padding: 20px 0;
-            border-top: 2px solid #000; border-bottom: 2px solid #000;
-        }
-        .pdf-body { font-size: 11pt; line-height: 1.6; text-align: justify; }
-        .pdf-body p { margin-bottom: 12px; }
-        .pdf-body .person-name { font-weight: bold; }
-        .pdf-body .company-name { font-weight: bold; }
-        .pdf-body .section-title { font-weight: bold; font-size: 13pt; margin-top: 24px; margin-bottom: 10px; }
-        .pdf-body ul { margin: 10px 0 10px 15px; list-style-type: square; }
-        .pdf-body ul li { margin-bottom: 8px; }
-        .pdf-body .indent { margin-left: 20px; margin-bottom: 10px; }
-        .pdf-footer {
-            position: absolute; bottom: 15mm; left: 25mm; right: 25mm;
-            border-top: 1px solid #999; padding-top: 8px;
-            font-size: 7.5pt; color: #666; text-align: center; font-style: italic;
-        }
-        .pdf-footer-refs {
-            position: absolute; bottom: 10mm; left: 25mm; right: 25mm;
-            display: flex; justify-content: space-between;
-            font-size: 8pt; color: #444;
-        }
-        .pdf-contact-table { margin: 16px 0 16px 30px; }
-        .pdf-contact-table td { padding: 3px 15px 3px 0; font-size: 11pt; }
-        .pdf-contact-table td:first-child { font-weight: bold; }
-        .pdf-signature-area { display: flex; justify-content: space-between; margin-top: 80px; }
-        .pdf-sig-left { font-size: 11pt; line-height: 2.5; }
-        .pdf-sig-right { text-align: left; font-style: italic; font-size: 11pt; }
     </style>
 </head>
 <body>
@@ -227,11 +153,11 @@
         <div class="step-dot" id="dot3"></div>
     </div>
 
-    <!-- ============ STEP 1: Paste ============ -->
+    <!-- STEP 1: Paste -->
     <div class="section active" id="step1">
         <div class="card">
             <h2>1. Paste client message</h2>
-            <p class="hint">Paste the full message from the client. Name, position, company, address, email, phone — everything will be detected automatically.</p>
+            <p class="hint">Paste the full message from the client. Name, position, company, address, email, phone will be detected automatically.</p>
             <textarea id="rawMessage" placeholder="Paste the client's message here..."></textarea>
         </div>
         <div class="card">
@@ -250,18 +176,18 @@
         <button class="btn btn-primary" onclick="analyzeMessage()">Analyze & Extract</button>
     </div>
 
-    <!-- ============ STEP 2: Verify / Edit ============ -->
+    <!-- STEP 2: Verify -->
     <div class="section" id="step2">
         <div class="card">
             <h2>2. Verify & correct</h2>
-            <p class="hint">Check each field. Click to edit. Use the arrows to swap first/last name if needed.</p>
+            <p class="hint">Check each field. Click to edit. Use arrows to swap first/last name if needed.</p>
 
             <div class="swap-row">
                 <div class="field-card">
                     <div class="field-label">First Name(s)</div>
                     <input type="text" id="exFirstName">
                 </div>
-                <button class="swap-btn" onclick="swapNames()" title="Swap first/last name">&#8646;</button>
+                <button class="swap-btn" onclick="swapNames()" title="Swap">&#8646;</button>
                 <div class="field-card">
                     <div class="field-label">Last Name</div>
                     <input type="text" id="exLastName">
@@ -272,45 +198,37 @@
                 <div class="field-label">Position / Title</div>
                 <textarea id="exPosition"></textarea>
             </div>
-
             <div class="field-card">
                 <div class="field-label">Company Name</div>
                 <input type="text" id="exCompany">
             </div>
-
             <div class="field-card">
                 <div class="field-label">Company Address</div>
                 <textarea id="exAddress"></textarea>
             </div>
-
             <div class="field-card">
                 <div class="field-label">WhatsApp</div>
                 <input type="tel" id="exWhatsapp">
             </div>
-
             <div class="field-card">
                 <div class="field-label">Email</div>
                 <input type="email" id="exEmail">
             </div>
-
             <div class="field-card">
                 <div class="field-label">NDA Date</div>
                 <input type="text" id="exNdaDate" readonly style="color:#4ecca3;">
             </div>
-
             <div class="field-card">
                 <div class="field-label">Announcement Date</div>
                 <input type="text" id="exAnnouncement" readonly style="color:#4ecca3;">
             </div>
-
             <div class="filename-preview" id="filePreview"></div>
         </div>
-
         <button class="btn btn-success" onclick="goToStep3()">Confirm & Generate PDF</button>
         <button class="btn btn-ghost" onclick="goToStep(1)">Back</button>
     </div>
 
-    <!-- ============ STEP 3: Done ============ -->
+    <!-- STEP 3: Done -->
     <div class="section" id="step3">
         <div class="card" style="text-align:center; padding: 40px 20px;">
             <div style="font-size: 3rem; margin-bottom: 12px;">&#10003;</div>
@@ -321,123 +239,16 @@
     </div>
 </div>
 
-<!-- Loading -->
 <div class="loading-overlay" id="loadingOverlay">
     <div class="spinner"></div>
     <div class="loading-text">Generating PDF...</div>
 </div>
-
-<!-- Toast -->
 <div class="toast" id="toast">PDF Downloaded!</div>
 
-<!-- ===== PDF TEMPLATE ===== -->
-<div class="pdf-container" id="pdfContainer">
-    <!-- PAGE 1 -->
-    <div class="pdf-page">
-        <div class="pdf-header-right">
-            <strong>Execution Version Private &amp; Confidential</strong><br>
-            <strong>DATE: <span class="v-date-long"></span></strong>
-        </div>
-        <div class="pdf-title">Non-Disclosure Agreement (NDA)</div>
-        <div class="pdf-footer">This document is the exclusive property of the signatory parties and is subject to strict confidentiality obligations. Any disclosure, reproduction, or distribution, in whole or in part, without prior written UK/1004626/35 authorization is strictly prohibited.<br>PricewaterhouseCoopers <span class="v-year"></span> – All rights reserved.</div>
-        <div class="pdf-footer-refs"><span>UK/1004626/35</span><span>533916/50-20432290</span></div>
-    </div>
-
-    <!-- PAGE 2 -->
-    <div class="pdf-page">
-        <div class="pdf-body">
-            <p>This Non-Disclosure Agreement (the "Agreement") is entered into as of <span class="v-date-formal"></span>, by and between the following parties:</p>
-            <p class="person-name"><span class="v-fullname"></span></p>
-            <p><span class="v-position"></span></p>
-            <p>Company address: <span class="v-address"></span></p>
-            <p>(hereinafter referred to as "Mr. <span class="v-fullname"></span>");</p>
-            <p class="company-name" style="margin-top:20px;">PricewaterhouseCoopers</p>
-            <p>A company incorporated under the laws of New York City, having its principal place of business at 300 Madison Ave, New York, NY 10017, United States, acting as legal and tax advisor in the context of the acquisition (hereinafter referred to as "PricewaterhouseCoopers").</p>
-            <p>The above-mentioned parties are collectively referred to as "the Parties" and individually as "a Party."</p>
-            <p>The purpose of this Agreement is to protect the confidentiality of certain confidential and proprietary information (the "Confidential Information") that may be disclosed by the Parties in the context of the acquisition with the legal announcement date set for <span class="v-announcement"></span> (the "Acquisition").</p>
-            <p>The "Confidential Information" refers to all data, documents, or materials disclosed by one Party to another Party, whether in written, oral, or electronic form, that are designated as confidential or proprietary, or that the receiving Party knows or should reasonably know to be confidential, including but not limited to:</p>
-            <ul>
-                <li>Financial and business data related to the Acquisition;</li>
-                <li>Plans and projections related to the Acquisition;</li>
-                <li>Any negotiations or discussions related to the Acquisition;</li>
-                <li>Any information shared between the Parties regarding legal, tax, or regulatory matters related to the transaction.</li>
-            </ul>
-            <p>Each Party agrees to:</p>
-            <div class="indent">
-                <p>a) Maintain the confidentiality of the Confidential Information and not disclose it to any third party except with the express permission of the disclosing Party or if required by law or regulation;</p>
-                <p>b) Use the Confidential Information solely for the purpose of evaluating, structuring, and executing the Acquisition and not for any other purpose;</p>
-                <p>c) Take all reasonable precautions to protect the Confidential Information from unauthorized disclosure or use.</p>
-            </div>
-        </div>
-        <div class="pdf-footer">This document is the exclusive property of the signatory parties and is subject to strict confidentiality obligations. Any disclosure, reproduction, or distribution, in whole or in part, without prior written UK/1004626/35 authorization is strictly prohibited.<br>PricewaterhouseCoopers <span class="v-year"></span> – All rights reserved.</div>
-        <div class="pdf-footer-refs"><span>UK/1004626/35</span><span>533916/50-20432290</span></div>
-    </div>
-
-    <!-- PAGE 3 -->
-    <div class="pdf-page">
-        <div class="pdf-body">
-            <p>The confidentiality obligations shall not apply to any Confidential Information that:</p>
-            <div class="indent">
-                <p>a) Was already known to the receiving Party prior to disclosure;</p>
-                <p>b) Becomes publicly available without fault of the receiving Party;</p>
-                <p>c) Is disclosed to the receiving Party by a third party who lawfully holds such information and is under no confidentiality obligation to the disclosing Party;</p>
-                <p>d) Is developed independently by the receiving Party without reference to or reliance on the Confidential Information.</p>
-            </div>
-            <p>The Parties agree that any disclosure of Confidential Information will be limited to individuals directly involved in the Acquisition, including legal, tax, and operational personnel, and only to those who need the information to perform their responsibilities.</p>
-            <p>Furthermore, all discussions, exchanges, or communications regarding this Acquisition must be conducted exclusively through secure channels, namely WhatsApp and the personal email of the involved persons, as follows:</p>
-            <table class="pdf-contact-table">
-                <tr><td>WhatsApp:</td><td><span class="v-whatsapp"></span> (Mr. <span class="v-fullname"></span>)</td></tr>
-                <tr><td>Email:</td><td><span class="v-email"></span></td></tr>
-            </table>
-            <p>This will ensure the confidentiality of the transaction and prevent any risk of leakage of sensitive information.</p>
-            <p>This Agreement shall remain in effect until the legal announcement of the Acquisition, which is scheduled for <span class="v-announcement"></span>. After this announcement, Confidential Information may be shared in accordance with legal and regulatory requirements.</p>
-            <p>The confidentiality obligations shall survive until the date of the legal announcement and shall only end at that time unless otherwise agreed in writing by the Parties.</p>
-            <p>Nothing in this Agreement shall be construed as granting any rights or licenses to the receiving Party under any patent, trademark, copyright, or other intellectual property right of the disclosing Party.</p>
-        </div>
-        <div class="pdf-footer">This document is the exclusive property of the signatory parties and is subject to strict confidentiality obligations. Any disclosure, reproduction, or distribution, in whole or in part, without prior written UK/1004626/35 authorization is strictly prohibited.<br>PricewaterhouseCoopers <span class="v-year"></span> – All rights reserved.</div>
-        <div class="pdf-footer-refs"><span>UK/1004626/35</span><span>533916/50-20432290</span></div>
-    </div>
-
-    <!-- PAGE 4 -->
-    <div class="pdf-page">
-        <div class="pdf-body">
-            <p class="section-title">8. GOVERNING LAW</p>
-            <p>This Agreement shall be governed by and construed in accordance with the laws of the United States, without regard to its conflict of law principles.</p>
-            <p class="section-title">9. DISPUTE RESOLUTION</p>
-            <p>Any dispute arising from or related to this Agreement shall be resolved by independent arbitration in New York, in accordance with the applicable arbitration rules.</p>
-            <p class="section-title">10. ENTIRE AGREEMENT</p>
-            <p>This Agreement constitutes the entire understanding between the Parties with respect to its subject matter and supersedes all prior or contemporaneous agreements or understandings, whether oral or written, relating to such subject matter.</p>
-            <p class="section-title">11. EXECUTION</p>
-            <p>IN WITNESS WHEREOF, the Parties have executed this Non-Disclosure Agreement as of the date and year first written above.</p>
-        </div>
-        <div class="pdf-footer">This document is the exclusive property of the signatory parties and is subject to strict confidentiality obligations. Any disclosure, reproduction, or distribution, in whole or in part, without prior written UK/1004626/35 authorization is strictly prohibited.<br>PricewaterhouseCoopers <span class="v-year"></span> – All rights reserved.</div>
-        <div class="pdf-footer-refs"><span>UK/1004626/35</span><span>533916/50-20432290</span></div>
-    </div>
-
-    <!-- PAGE 5: Signature -->
-    <div class="pdf-page">
-        <div class="pdf-signature-area">
-            <div class="pdf-sig-left">
-                NAME : ..........................................................................<br>
-                SIGNATURE: ..................................................................<br>
-                DATE : ...........................................................................
-            </div>
-            <div class="pdf-sig-right">
-                <em>PricewaterhouseCoopers</em><br>
-                <em>By: Guillaume Glon</em><br>
-                <svg width="120" height="70" viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M20,50 C30,20 40,15 50,30 C55,38 45,50 55,45 C65,40 60,20 70,25 C80,30 75,50 85,40 C90,35 95,25 100,30" stroke="#000" fill="none" stroke-width="1.5" stroke-linecap="round"/>
-                </svg><br>
-                Date: <span class="v-date-formal"></span>
-            </div>
-        </div>
-        <div class="pdf-footer">This document is the exclusive property of the signatory parties and is subject to strict confidentiality obligations. Any disclosure, reproduction, or distribution, in whole or in part, without prior written UK/1004626/35 authorization is strictly prohibited.<br>PricewaterhouseCoopers <span class="v-year"></span> – All rights reserved.</div>
-        <div class="pdf-footer-refs"><span>UK/1004626/35</span><span>533916/50-20432290</span></div>
-    </div>
-</div>
-
 <script>
-// ─── DATE INIT ───
+const { jsPDF } = window.jspdf;
+
+// Date init
 const today = new Date();
 document.getElementById('ndaDate').value = today.toISOString().split('T')[0];
 
@@ -458,14 +269,11 @@ function analyzeMessage() {
     const raw = document.getElementById('rawMessage').value;
     const ndaDate = document.getElementById('ndaDate').value;
     const annDate = document.getElementById('announcementDate').value;
-
     if (!raw.trim()) { alert('Please paste the client message first.'); return; }
     if (!ndaDate) { alert('Please select the NDA date.'); return; }
     if (!annDate) { alert('Please select the announcement date.'); return; }
 
     const data = parseMessage(raw);
-
-    // Fill step 2 fields
     document.getElementById('exFirstName').value = data.firstName;
     document.getElementById('exLastName').value = data.lastName;
     document.getElementById('exPosition').value = data.position;
@@ -475,44 +283,36 @@ function analyzeMessage() {
     document.getElementById('exEmail').value = data.email;
     document.getElementById('exNdaDate').value = formatDateLong(ndaDate);
     document.getElementById('exAnnouncement').value = formatAnnouncementShort(annDate);
-
     updateFilePreview();
-
-    // Listen for name changes to update filename
     document.getElementById('exFirstName').addEventListener('input', updateFilePreview);
     document.getElementById('exLastName').addEventListener('input', updateFilePreview);
     document.getElementById('exCompany').addEventListener('input', updateFilePreview);
-
     goToStep(2);
 }
 
 function parseMessage(raw) {
     const lines = raw.split('\n').map(l => l.trim()).filter(l => l.length > 0);
     const fullText = raw;
-
     let firstName = '', lastName = '', position = '', company = '', address = '', whatsapp = '', email = '';
 
-    // ── EMAIL ──
+    // EMAIL
     const emailMatch = fullText.match(/[\w.\-+]+@[\w.\-]+\.\w{2,}/i);
     if (emailMatch) email = emailMatch[0];
 
-    // ── PHONE / WHATSAPP ──
+    // PHONE / WHATSAPP
     const phoneMatch = fullText.match(/(\+?\d[\d\s\-().]{7,}\d)/);
     if (phoneMatch) whatsapp = phoneMatch[1].trim();
 
-    // ── COMPANY ── look for "employed by", "company:", or "Ltd", "Inc", "SAS", "SARL", etc.
+    // COMPANY
     const employedMatch = fullText.match(/employed\s+by\s*[:\-]?\s*([^\n(.]+)/i);
     if (employedMatch) {
         company = employedMatch[1].replace(/[.,]+$/, '').trim();
     } else {
-        // Look for common company suffixes
         const companyLineMatch = fullText.match(/^(.+(?:Ltd|Inc|SAS|SARL|GmbH|AG|Corp|LLC|PLC|S\.A\.|Co\.|& Co)[.\s]*)/im);
-        if (companyLineMatch) {
-            company = companyLineMatch[1].replace(/[.,]+$/, '').trim();
-        }
+        if (companyLineMatch) company = companyLineMatch[1].replace(/[.,]+$/, '').trim();
     }
 
-    // ── POSITION ── look for title keywords
+    // POSITION
     const titleKeywords = /\b(president|director|ceo|cfo|cto|coo|manager|vp|vice.?president|head|chief|partner|chairman|founder|associate|analyst|consultant|counsel|advisor|officer|secretary|treasurer|managing|senior|executive|general\s+manager|regional|emea|apac|global)\b/i;
     let positionLine = '';
     for (const line of lines) {
@@ -523,17 +323,14 @@ function parseMessage(raw) {
     }
     position = positionLine;
 
-    // ── NAME ── typically the first line, or the line before the position
-    // Try first line that looks like a name (2-4 capitalized words, no keywords)
+    // NAME - first line that looks like a name
     const skipWords = /\b(address|email|phone|whatsapp|company|employed|home|ltd|inc|house|drive|road|street|uk|usa)\b/i;
     for (const line of lines) {
         if (skipWords.test(line)) continue;
         if (line === positionLine) continue;
-        // Check if it looks like a name: mostly letters, 2-5 words
-        const words = line.replace(/[^a-zA-ZÀ-ÿ\s\-']/g, '').trim().split(/\s+/);
+        const words = line.replace(/[^a-zA-Z\u00C0-\u017F\s\-']/g, '').trim().split(/\s+/);
         if (words.length >= 2 && words.length <= 5 && words.every(w => w.length > 0)) {
             const nameCandidate = words.join(' ');
-            // Make sure it's not the company name
             if (nameCandidate.toLowerCase() !== company.toLowerCase()) {
                 const allWords = nameCandidate.split(/\s+/);
                 lastName = allWords.pop();
@@ -543,75 +340,32 @@ function parseMessage(raw) {
         }
     }
 
-    // ── COMPANY ADDRESS ──
-    // Look for "Company address:" or "address:" block, collect lines until next section
+    // COMPANY ADDRESS
     let addressLines = [];
     let inAddress = false;
-    let addressType = '';
-
     for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        const lower = line.toLowerCase();
-
-        if (lower.includes('company address') || (lower.includes('address') && !lower.includes('home') && !lower.includes('email'))) {
+        const lower = lines[i].toLowerCase();
+        if (lower.includes('company address') || (lower.match(/^address/) && !lower.includes('home') && !lower.includes('email'))) {
             inAddress = true;
-            addressType = 'company';
-            // Check if there's content on the same line after ":"
-            const afterColon = line.split(':').slice(1).join(':').trim();
+            const afterColon = lines[i].split(':').slice(1).join(':').trim();
             if (afterColon) addressLines.push(afterColon);
             continue;
         }
-
-        if (lower.includes('home address')) {
-            inAddress = false; // stop collecting company address
+        if (lower.includes('home address') || lower.includes('email') || lower.includes('phone') || lower.includes('whatsapp')) {
+            inAddress = false;
             continue;
         }
-
         if (inAddress) {
-            // Stop if we hit a known section marker
-            if (lower.includes('email') || lower.includes('phone') || lower.includes('whatsapp') || lower.includes('home address')) {
-                inAddress = false;
-                continue;
-            }
-            addressLines.push(line.replace(/[.,]+$/, ''));
+            addressLines.push(lines[i].replace(/[.,]+$/, ''));
         }
     }
-
-    // If no explicit "company address" found, try to find address after company name
-    if (addressLines.length === 0) {
-        let foundCompany = false;
-        for (let i = 0; i < lines.length; i++) {
-            const lower = lines[i].toLowerCase();
-            if (lower.includes('address')) {
-                foundCompany = true;
-                const afterColon = lines[i].split(':').slice(1).join(':').trim();
-                if (afterColon) addressLines.push(afterColon);
-                continue;
-            }
-            if (foundCompany) {
-                if (lower.includes('home') || lower.includes('email') || lower.includes('phone')) break;
-                addressLines.push(lines[i].replace(/[.,]+$/, ''));
-            }
-        }
-    }
-
     address = addressLines.join(', ').replace(/,\s*,/g, ',').replace(/^,\s*/, '');
 
-    // ── CLEAN UP POSITION ──
-    // If position contains "employed by" info, format it nicely
-    if (!position && positionLine) {
-        position = positionLine;
-    }
-
-    // Build a fuller position string if "employed by" is separate
+    // Enrich position
     if (position && !position.toLowerCase().includes('employed') && employedMatch) {
         const employedLine = lines.find(l => l.toLowerCase().includes('employed'));
-        if (employedLine) {
-            position = position + '\n' + employedLine;
-        }
+        if (employedLine) position = position + '\n' + employedLine;
     }
-
-    // If position is on a different line than "employed by", merge context
     const extraContext = lines.find(l => /\(.*director.*\)/i.test(l) || /\(.*I am.*\)/i.test(l));
     if (extraContext && !position.includes(extraContext)) {
         position = position + ' ' + extraContext;
@@ -646,22 +400,17 @@ function getFileName() {
     const comp = document.getElementById('exCompany').value.trim().replace(/\s+/g, '');
     return `NDA_${comp}_${first}_${last}.pdf`;
 }
-
 function updateFilePreview() {
-    const fn = getFileName();
-    document.getElementById('filePreview').textContent = fn;
+    document.getElementById('filePreview').textContent = getFileName();
 }
-
 function swapNames() {
     const f = document.getElementById('exFirstName');
     const l = document.getElementById('exLastName');
-    const tmp = f.value;
-    f.value = l.value;
-    l.value = tmp;
+    const tmp = f.value; f.value = l.value; l.value = tmp;
     updateFilePreview();
 }
 
-// ─── STEP 3: GENERATE ───
+// ─── STEP 3 ───
 function goToStep3() {
     const fields = ['exFirstName','exLastName','exPosition','exCompany','exAddress','exEmail'];
     for (const id of fields) {
@@ -673,76 +422,280 @@ function goToStep3() {
     generatePDF();
 }
 
-function fillPdfVars() {
+// ─── PDF GENERATION WITH jsPDF ───
+function generatePDF() {
+    document.getElementById('loadingOverlay').classList.add('active');
+
     const fullName = document.getElementById('exFirstName').value.trim() + ' ' + document.getElementById('exLastName').value.trim();
+    const position = document.getElementById('exPosition').value.trim();
+    const company = document.getElementById('exCompany').value.trim();
+    const address = document.getElementById('exAddress').value.trim();
+    const whatsappNum = document.getElementById('exWhatsapp').value.trim();
+    const emailAddr = document.getElementById('exEmail').value.trim();
     const ndaDate = document.getElementById('ndaDate').value;
     const annDate = document.getElementById('announcementDate').value;
+
+    const dateLong = formatDateLong(ndaDate);
+    const dateFormal = formatDateFormal(ndaDate);
+    const announcement = formatAnnouncementShort(annDate);
     const year = new Date(ndaDate + 'T00:00:00').getFullYear();
 
-    const set = (cls, val) => document.querySelectorAll('.' + cls).forEach(el => el.textContent = val);
-    set('v-date-long', formatDateLong(ndaDate));
-    set('v-date-formal', formatDateFormal(ndaDate));
-    set('v-year', year);
-    set('v-fullname', fullName);
-    set('v-position', document.getElementById('exPosition').value.trim());
-    set('v-address', document.getElementById('exAddress').value.trim());
-    set('v-announcement', formatAnnouncementShort(annDate));
-    set('v-whatsapp', document.getElementById('exWhatsapp').value.trim());
-    set('v-email', document.getElementById('exEmail').value.trim());
-}
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const W = 210, H = 297;
+    const ML = 25, MR = 25, MT = 25, MB = 35;
+    const TW = W - ML - MR; // text width = 160mm
 
-async function generatePDF() {
-    document.getElementById('loadingOverlay').classList.add('active');
-    fillPdfVars();
+    function addFooter(pageDoc) {
+        pageDoc.setDrawColor(150);
+        pageDoc.line(ML, H - 30, W - MR, H - 30);
+        pageDoc.setFont('times', 'italic');
+        pageDoc.setFontSize(7.5);
+        pageDoc.setTextColor(100);
+        const footerText = `This document is the exclusive property of the signatory parties and is subject to strict confidentiality obligations. Any disclosure, reproduction, or distribution, in whole or in part, without prior written UK/1004626/35 authorization is strictly prohibited.`;
+        const footerLines = pageDoc.splitTextToSize(footerText, TW);
+        pageDoc.text(footerLines, W / 2, H - 27, { align: 'center' });
+        pageDoc.text(`PricewaterhouseCoopers ${year} \u2013 All rights reserved.`, W / 2, H - 22, { align: 'center' });
 
-    const container = document.getElementById('pdfContainer');
-    // Must be fully visible for html2canvas to capture
-    container.style.position = 'fixed';
-    container.style.left = '0';
-    container.style.top = '0';
-    container.style.zIndex = '9999';
-    container.style.opacity = '1';
-    container.style.overflow = 'visible';
-    container.style.background = 'white';
-
-    const fileName = getFileName();
-
-    // Wait for DOM to render
-    await new Promise(r => setTimeout(r, 500));
-
-    const opt = {
-        margin: 0,
-        filename: fileName,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-            scale: 2,
-            useCORS: true,
-            width: 794,
-            scrollY: 0,
-            windowWidth: 794,
-            logging: false
-        },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: { mode: ['css', 'legacy'], before: '.pdf-page' }
-    };
-
-    try {
-        await html2pdf().set(opt).from(container).save();
-        // Hide container again
-        container.style.position = 'absolute';
-        container.style.left = '-9999px';
-        container.style.zIndex = '-1';
-        document.getElementById('loadingOverlay').classList.remove('active');
-        document.getElementById('finalFilename').textContent = fileName;
-        goToStep(3);
-        showToast();
-    } catch (err) {
-        console.error(err);
-        container.style.position = 'absolute';
-        container.style.left = '-9999px';
-        document.getElementById('loadingOverlay').classList.remove('active');
-        alert('Error generating PDF: ' + err.message);
+        pageDoc.setFont('times', 'normal');
+        pageDoc.setFontSize(8);
+        pageDoc.setTextColor(70);
+        pageDoc.text('UK/1004626/35', ML, H - 15);
+        pageDoc.text('533916/50-20432290', W - MR, H - 15, { align: 'right' });
+        pageDoc.setTextColor(0);
     }
+
+    // Helper: write wrapped text, return new Y
+    function writeText(y, text, fontSize, style, maxWidth, lineHeight) {
+        doc.setFont('times', style || 'normal');
+        doc.setFontSize(fontSize || 11);
+        const lh = lineHeight || (fontSize || 11) * 0.45;
+        const lines = doc.splitTextToSize(text, maxWidth || TW);
+        for (const line of lines) {
+            if (y > H - MB) { addFooter(doc); doc.addPage(); y = MT; }
+            doc.text(line, ML, y);
+            y += lh;
+        }
+        return y;
+    }
+
+    // ═══════════════ PAGE 1: COVER ═══════════════
+    doc.setFont('times', 'bolditalic');
+    doc.setFontSize(11);
+    doc.text('Execution Version Private & Confidential', W - MR, 30, { align: 'right' });
+    doc.text(`DATE: ${dateLong}`, W - MR, 37, { align: 'right' });
+
+    // Title
+    doc.setDrawColor(0);
+    doc.setLineWidth(0.5);
+    doc.line(ML + 20, 120, W - MR - 20, 120);
+    doc.setFont('times', 'bold');
+    doc.setFontSize(22);
+    doc.text('Non-Disclosure Agreement (NDA)', W / 2, 140, { align: 'center' });
+    doc.line(ML + 20, 155, W - MR - 20, 155);
+
+    addFooter(doc);
+
+    // ═══════════════ PAGE 2: MAIN TERMS ═══════════════
+    doc.addPage();
+    let y = MT;
+
+    y = writeText(y, `This Non-Disclosure Agreement (the "Agreement") is entered into as of ${dateFormal}, by and between the following parties:`, 11, 'normal', TW, 5);
+    y += 4;
+
+    // Person
+    doc.setFont('times', 'bold');
+    doc.setFontSize(11);
+    doc.text(fullName, ML, y);
+    y += 6;
+
+    doc.setFont('times', 'normal');
+    const posLines = doc.splitTextToSize(position, TW);
+    for (const l of posLines) { doc.text(l, ML, y); y += 5; }
+    y += 2;
+
+    y = writeText(y, `Company address: ${address}`, 11, 'normal', TW, 5);
+    y += 2;
+    y = writeText(y, `(hereinafter referred to as "Mr. ${fullName}");`, 11, 'normal', TW, 5);
+    y += 6;
+
+    // PwC
+    doc.setFont('times', 'bold');
+    doc.text('PricewaterhouseCoopers', ML, y);
+    y += 6;
+    doc.setFont('times', 'normal');
+    y = writeText(y, 'A company incorporated under the laws of New York City, having its principal place of business at 300 Madison Ave, New York, NY 10017, United States, acting as legal and tax advisor in the context of the acquisition (hereinafter referred to as "PricewaterhouseCoopers").', 11, 'normal', TW, 5);
+    y += 4;
+
+    y = writeText(y, 'The above-mentioned parties are collectively referred to as "the Parties" and individually as "a Party."', 11, 'normal', TW, 5);
+    y += 4;
+
+    y = writeText(y, `The purpose of this Agreement is to protect the confidentiality of certain confidential and proprietary information (the "Confidential Information") that may be disclosed by the Parties in the context of the acquisition with the legal announcement date set for ${announcement} (the "Acquisition").`, 11, 'normal', TW, 5);
+    y += 4;
+
+    y = writeText(y, 'The "Confidential Information" refers to all data, documents, or materials disclosed by one Party to another Party, whether in written, oral, or electronic form, that are designated as confidential or proprietary, or that the receiving Party knows or should reasonably know to be confidential, including but not limited to:', 11, 'normal', TW, 5);
+    y += 3;
+
+    const bullets = [
+        'Financial and business data related to the Acquisition;',
+        'Plans and projections related to the Acquisition;',
+        'Any negotiations or discussions related to the Acquisition;',
+        'Any information shared between the Parties regarding legal, tax, or regulatory matters related to the transaction.'
+    ];
+    for (const b of bullets) {
+        if (y > H - MB) { addFooter(doc); doc.addPage(); y = MT; }
+        doc.setFontSize(11);
+        doc.text('\u25A0', ML + 8, y);
+        const bLines = doc.splitTextToSize(b, TW - 18);
+        for (const bl of bLines) { doc.text(bl, ML + 16, y); y += 5; }
+        y += 2;
+    }
+    y += 2;
+
+    y = writeText(y, 'Each Party agrees to:', 11, 'normal', TW, 5);
+    y += 2;
+
+    const clauses = [
+        'a) Maintain the confidentiality of the Confidential Information and not disclose it to any third party except with the express permission of the disclosing Party or if required by law or regulation;',
+        'b) Use the Confidential Information solely for the purpose of evaluating, structuring, and executing the Acquisition and not for any other purpose;',
+        'c) Take all reasonable precautions to protect the Confidential Information from unauthorized disclosure or use.'
+    ];
+    for (const c of clauses) {
+        const cLines = doc.splitTextToSize(c, TW - 10);
+        for (const cl of cLines) {
+            if (y > H - MB) { addFooter(doc); doc.addPage(); y = MT; }
+            doc.text(cl, ML + 8, y); y += 5;
+        }
+        y += 3;
+    }
+
+    addFooter(doc);
+
+    // ═══════════════ PAGE 3: EXCEPTIONS + COMMS ═══════════════
+    doc.addPage();
+    y = MT;
+
+    y = writeText(y, 'The confidentiality obligations shall not apply to any Confidential Information that:', 11, 'normal', TW, 5);
+    y += 2;
+
+    const exceptions = [
+        'a) Was already known to the receiving Party prior to disclosure;',
+        'b) Becomes publicly available without fault of the receiving Party;',
+        'c) Is disclosed to the receiving Party by a third party who lawfully holds such information and is under no confidentiality obligation to the disclosing Party;',
+        'd) Is developed independently by the receiving Party without reference to or reliance on the Confidential Information.'
+    ];
+    for (const e of exceptions) {
+        const eLines = doc.splitTextToSize(e, TW - 10);
+        for (const el of eLines) {
+            if (y > H - MB) { addFooter(doc); doc.addPage(); y = MT; }
+            doc.text(el, ML + 8, y); y += 5;
+        }
+        y += 3;
+    }
+    y += 2;
+
+    y = writeText(y, 'The Parties agree that any disclosure of Confidential Information will be limited to individuals directly involved in the Acquisition, including legal, tax, and operational personnel, and only to those who need the information to perform their responsibilities.', 11, 'normal', TW, 5);
+    y += 4;
+
+    y = writeText(y, 'Furthermore, all discussions, exchanges, or communications regarding this Acquisition must be conducted exclusively through secure channels, namely WhatsApp and the personal email of the involved persons, as follows:', 11, 'normal', TW, 5);
+    y += 4;
+
+    // Contact table
+    doc.setFont('times', 'bold');
+    doc.text('WhatsApp:', ML + 10, y);
+    doc.setFont('times', 'normal');
+    doc.text(`${whatsappNum} (Mr. ${fullName})`, ML + 45, y);
+    y += 7;
+    doc.setFont('times', 'bold');
+    doc.text('Email:', ML + 10, y);
+    doc.setFont('times', 'normal');
+    doc.text(emailAddr, ML + 45, y);
+    y += 8;
+
+    y = writeText(y, 'This will ensure the confidentiality of the transaction and prevent any risk of leakage of sensitive information.', 11, 'normal', TW, 5);
+    y += 4;
+
+    y = writeText(y, `This Agreement shall remain in effect until the legal announcement of the Acquisition, which is scheduled for ${announcement}. After this announcement, Confidential Information may be shared in accordance with legal and regulatory requirements.`, 11, 'normal', TW, 5);
+    y += 4;
+
+    y = writeText(y, 'The confidentiality obligations shall survive until the date of the legal announcement and shall only end at that time unless otherwise agreed in writing by the Parties.', 11, 'normal', TW, 5);
+    y += 4;
+
+    y = writeText(y, 'Nothing in this Agreement shall be construed as granting any rights or licenses to the receiving Party under any patent, trademark, copyright, or other intellectual property right of the disclosing Party.', 11, 'normal', TW, 5);
+
+    addFooter(doc);
+
+    // ═══════════════ PAGE 4: LEGAL ═══════════════
+    doc.addPage();
+    y = MT;
+
+    doc.setFont('times', 'bold');
+    doc.setFontSize(13);
+    doc.text('8. GOVERNING LAW', ML, y);
+    y += 8;
+    y = writeText(y, 'This Agreement shall be governed by and construed in accordance with the laws of the United States, without regard to its conflict of law principles.', 11, 'normal', TW, 5);
+    y += 6;
+
+    doc.setFont('times', 'bold');
+    doc.setFontSize(13);
+    doc.text('9. DISPUTE RESOLUTION', ML, y);
+    y += 8;
+    y = writeText(y, 'Any dispute arising from or related to this Agreement shall be resolved by independent arbitration in New York, in accordance with the applicable arbitration rules.', 11, 'normal', TW, 5);
+    y += 6;
+
+    doc.setFont('times', 'bold');
+    doc.setFontSize(13);
+    doc.text('10. ENTIRE AGREEMENT', ML, y);
+    y += 8;
+    y = writeText(y, 'This Agreement constitutes the entire understanding between the Parties with respect to its subject matter and supersedes all prior or contemporaneous agreements or understandings, whether oral or written, relating to such subject matter.', 11, 'normal', TW, 5);
+    y += 6;
+
+    doc.setFont('times', 'bold');
+    doc.setFontSize(13);
+    doc.text('11. EXECUTION', ML, y);
+    y += 8;
+    y = writeText(y, 'IN WITNESS WHEREOF, the Parties have executed this Non-Disclosure Agreement as of the date and year first written above.', 11, 'normal', TW, 5);
+
+    addFooter(doc);
+
+    // ═══════════════ PAGE 5: SIGNATURE ═══════════════
+    doc.addPage();
+    y = 80;
+
+    doc.setFont('times', 'normal');
+    doc.setFontSize(11);
+    doc.text('NAME : ..........................................................................', ML, y);
+    y += 18;
+    doc.text('SIGNATURE: ..................................................................', ML, y);
+    y += 18;
+    doc.text('DATE : ...........................................................................', ML, y);
+
+    // PwC side
+    doc.setFont('times', 'italic');
+    doc.text('PricewaterhouseCoopers', 120, 80);
+    doc.text('By: Guillaume Glon', 120, 88);
+
+    // Signature drawing
+    doc.setDrawColor(0);
+    doc.setLineWidth(0.4);
+    doc.line(125, 100, 133, 92);
+    doc.line(133, 92, 140, 105);
+    doc.line(140, 105, 148, 90);
+    doc.line(148, 90, 158, 98);
+    doc.line(158, 98, 165, 93);
+
+    doc.setFont('times', 'normal');
+    doc.text(`Date: ${dateFormal}`, 120, 120);
+
+    addFooter(doc);
+
+    // Save
+    const fileName = getFileName();
+    doc.save(fileName);
+
+    document.getElementById('loadingOverlay').classList.remove('active');
+    document.getElementById('finalFilename').textContent = fileName;
+    goToStep(3);
+    showToast();
 }
 
 function showToast() {
